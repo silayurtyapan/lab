@@ -4,102 +4,96 @@ import random
 import math
 
 
-class Ball:
-    def __init__(self, canvas, x, y, r, color, base_vx, base_vy, speed_factor=1.0, moving=True):
-        self.canvas = canvas
-        self.r = r
+class Top:
+    def __init__(self, tuval, x, y, yaricap, renk, temel_vx, temel_vy, hiz_faktoru=1.0, hareketli=True):
+        # Top nesnesinin temel özellikleri
+        self.tuval = tuval
+        self.yaricap = yaricap
         self.x = x
         self.y = y
-        self.color = color
-        # base velocities keep direction/magnitude independent of speed factor
-        self.base_vx = base_vx
-        self.base_vy = base_vy
-        self.speed_factor = speed_factor
-        # current velocities (actual per-frame movement)
-        if moving:
-            self.vx = self.base_vx * self.speed_factor
-            self.vy = self.base_vy * self.speed_factor
+        self.renk = renk
+        # temel hız bileşenleri (yön ve büyüklük)
+        self.temel_vx = temel_vx
+        self.temel_vy = temel_vy
+        self.hiz_faktoru = hiz_faktoru
+        # anlık hız bileşenleri (her karede uygulanacak)
+        if hareketli:
+            self.vx = self.temel_vx * self.hiz_faktoru
+            self.vy = self.temel_vy * self.hiz_faktoru
         else:
-            # frozen
+            # dondurulmuş durum
             self.vx = 0
             self.vy = 0
 
-        x1 = self.x - self.r
-        y1 = self.y - self.r
-        x2 = self.x + self.r
-        y2 = self.y + self.r
-        self.id = canvas.create_oval(x1, y1, x2, y2, fill=self.color, outline="black")
+        x1 = self.x - self.yaricap
+        y1 = self.y - self.yaricap
+        x2 = self.x + self.yaricap
+        y2 = self.y + self.yaricap
+        self.nesne_id = tuval.create_oval(x1, y1, x2, y2, fill=self.renk, outline="black")
 
-    def set_speed_factor(self, new_factor, running):
-        # update stored factor and velocity values
-        self.speed_factor = new_factor
-        if running:
-            self.vx = self.base_vx * self.speed_factor
-            self.vy = self.base_vy * self.speed_factor
+    def hiz_faktorunu_ayarla(self, yeni_faktor, calisiyor):
+        # hız faktörünü güncelle ve eğer animasyon çalışıyorsa anlık hızları set et
+        self.hiz_faktoru = yeni_faktor
+        if calisiyor:
+            self.vx = self.temel_vx * self.hiz_faktoru
+            self.vy = self.temel_vy * self.hiz_faktoru
 
-    def freeze(self):
-        # stop moving but keep base velocities for later resume
+    def dondur(self):
+        # hareketi durdur (temel hız değerlerini sakla)
         self.vx = 0
         self.vy = 0
 
-    def resume(self):
-        self.vx = self.base_vx * self.speed_factor
-        self.vy = self.base_vy * self.speed_factor
+    def devam_et(self):
+        # kaydedilmiş temel hız ve faktöre göre hareketi sürdür
+        self.vx = self.temel_vx * self.hiz_faktoru
+        self.vy = self.temel_vy * self.hiz_faktoru
 
-    def move(self, width, height):
-        # update position
+    def hareket_et(self, genislik, yukseklik):
+        # pozisyonu güncelle
         self.x += self.vx
         self.y += self.vy
 
-        bounced = False
-        # left
-        if self.x - self.r <= 0 and self.vx < 0:
+        # kenara çarpma durumları
+        if self.x - self.yaricap <= 0 and self.vx < 0:
             self.vx = -self.vx
-            self.base_vx = -self.base_vx
-            bounced = True
-            self.x = self.r
-        # right
-        if self.x + self.r >= width and self.vx > 0:
+            self.temel_vx = -self.temel_vx
+            self.x = self.yaricap
+        if self.x + self.yaricap >= genislik and self.vx > 0:
             self.vx = -self.vx
-            self.base_vx = -self.base_vx
-            bounced = True
-            self.x = width - self.r
-        # top
-        if self.y - self.r <= 0 and self.vy < 0:
+            self.temel_vx = -self.temel_vx
+            self.x = genislik - self.yaricap
+        if self.y - self.yaricap <= 0 and self.vy < 0:
             self.vy = -self.vy
-            self.base_vy = -self.base_vy
-            bounced = True
-            self.y = self.r
-        # bottom
-        if self.y + self.r >= height and self.vy > 0:
+            self.temel_vy = -self.temel_vy
+            self.y = self.yaricap
+        if self.y + self.yaricap >= yukseklik and self.vy > 0:
             self.vy = -self.vy
-            self.base_vy = -self.base_vy
-            bounced = True
-            self.y = height - self.r
+            self.temel_vy = -self.temel_vy
+            self.y = yukseklik - self.yaricap
 
-        # move the canvas oval
-        x1 = self.x - self.r
-        y1 = self.y - self.r
-        x2 = self.x + self.r
-        y2 = self.y + self.r
-        self.canvas.coords(self.id, x1, y1, x2, y2)
+        # tuval üzerindeki ovali yeni konuma taşı
+        x1 = self.x - self.yaricap
+        y1 = self.y - self.yaricap
+        x2 = self.x + self.yaricap
+        y2 = self.y + self.yaricap
+        self.tuval.coords(self.nesne_id, x1, y1, x2, y2)
 
 
-class AnimationApp:
-    def __init__(self, root):
-        self.root = root
-        root.title("Animasyonlu Çizim Ekranı")
+class Uygulama:
+    def __init__(self, kok):
+        self.kok = kok
+        kok.title("Animasyonlu Çizim Ekranı")
 
-        self.speed_factor = 1.0
-        self.running = False
-        self.balls = []
+        self.hiz_faktoru = 1.0
+        self.calisiyor = False
+        self.toplar = []
 
-        self.setup_ui()
+        self.kurulum_arayuzu()
 
-        self.frame_time_ms = 20  # ~50 FPS
+        self.kare_suresi_ms = 20  # ~50 FPS
 
-    def setup_ui(self):
-        mainframe = ttk.Frame(self.root, padding=8)
+    def kurulum_arayuzu(self):
+        mainframe = ttk.Frame(self.kok, padding=8)
         mainframe.grid(column=0, row=0, sticky=(tk.N, tk.W, tk.E, tk.S))
 
         # Controls area placed below the canvas to match requested layout
@@ -110,178 +104,175 @@ class AnimationApp:
         left_ctrl = ttk.Frame(ctrl_area)
         left_ctrl.grid(column=0, row=0, sticky=(tk.W, tk.N))
 
-        # Size preview canvases (three circles)
-        self.size_var = tk.StringVar(value="medium")
+        # Boyut önizlemeleri (üç adet daire)
+        self.boyut_var = tk.StringVar(value="medium")
         preview_frame = ttk.Frame(left_ctrl)
         preview_frame.grid(column=0, row=0, sticky=(tk.W, tk.N))
-        self.size_previews = {}
-        sizes = [("small", 10), ("medium", 18), ("large", 28)]
-        for i, (key, r) in enumerate(sizes):
+        self.boyut_onizlemeleri = {}
+        boyutlar = [("small", 10), ("medium", 18), ("large", 28)]
+        for i, (anahtar, r) in enumerate(boyutlar):
             cv = tk.Canvas(preview_frame, width=80, height=60, bg="#f0f0f0", highlightthickness=0)
             cv.grid(column=i, row=0, padx=6, pady=2)
             cx = 40
             cy = 30
             cv.create_oval(cx - r, cy - r, cx + r, cy + r, fill="#808080", outline="#606060")
-            cv.bind("<Button-1>", lambda e, k=key: self.on_select_size(k))
-            self.size_previews[key] = cv
+            cv.bind("<Button-1>", lambda e, k=anahtar: self.sec_boyut(k))
+            self.boyut_onizlemeleri[anahtar] = cv
 
-        # Color selection squares under previews
+        # Önizlemelerin altında renk kareleri
         color_frame = ttk.Frame(left_ctrl)
         color_frame.grid(column=0, row=1, sticky=(tk.W, tk.N), pady=(6,0))
-        self.color_var = tk.StringVar(value="red")
-        colors = [("red", "Kırmızı"), ("green", "Yeşil"), ("blue", "Mavi")]
-        for i, (col, label) in enumerate(colors):
-            b = tk.Button(color_frame, bg=col, width=4, height=2, command=lambda c=col: self.on_select_color(c))
+        self.renk_var = tk.StringVar(value="red")
+        renkler = [("red", "Kırmızı"), ("green", "Yeşil"), ("blue", "Mavi")]
+        for i, (col, label) in enumerate(renkler):
+            b = tk.Button(color_frame, bg=col, width=4, height=2, command=lambda c=col: self.sec_renk(c))
             b.grid(column=i, row=0, padx=18)
 
-        # Middle: add count and add-button
+        # Orta bölüm: adet girişi ve Top Ekle butonu
         middle_ctrl = ttk.Frame(ctrl_area)
         middle_ctrl.grid(column=1, row=0, sticky=(tk.W, tk.N), padx=(20,0))
         ttk.Label(middle_ctrl, text="Adet:").grid(column=0, row=0, sticky=tk.W)
-        self.count_var = tk.IntVar(value=1)
-        self.count_entry = ttk.Entry(middle_ctrl, width=6, textvariable=self.count_var)
-        self.count_entry.grid(column=0, row=1, sticky=tk.W, pady=(2,0))
-        add_btn = ttk.Button(middle_ctrl, text="Top Ekle", command=self.add_balls_from_ui)
+        self.adet_var = tk.IntVar(value=1)
+        self.adet_giris = ttk.Entry(middle_ctrl, width=6, textvariable=self.adet_var)
+        self.adet_giris.grid(column=0, row=1, sticky=tk.W, pady=(2,0))
+        add_btn = ttk.Button(middle_ctrl, text="Top Ekle", command=self.ui_ekle_toplar)
         add_btn.grid(column=0, row=2, pady=(6,0))
 
-        # Right: action buttons horizontally (Start, Stop, Reset, Speed up)
+        # Sağ bölüm: işlem butonları yatay
         action_ctrl = ttk.Frame(ctrl_area)
         action_ctrl.grid(column=2, row=0, sticky=(tk.E, tk.N), padx=(40,0))
-        self.start_btn = ttk.Button(action_ctrl, text="START", command=self.start)
+        self.start_btn = ttk.Button(action_ctrl, text="START", command=self.baslat)
         self.start_btn.grid(column=0, row=0, padx=6)
-        self.stop_btn = ttk.Button(action_ctrl, text="STOP", command=self.stop)
+        self.stop_btn = ttk.Button(action_ctrl, text="STOP", command=self.durdur)
         self.stop_btn.grid(column=1, row=0, padx=6)
-        self.reset_btn = ttk.Button(action_ctrl, text="RESET", command=self.reset)
+        self.reset_btn = ttk.Button(action_ctrl, text="RESET", command=self.sifirla)
         self.reset_btn.grid(column=2, row=0, padx=6)
-        self.speed_btn = ttk.Button(action_ctrl, text="Speed Up", command=self.speed_up)
+        self.speed_btn = ttk.Button(action_ctrl, text="Speed Up", command=self.hizlandir)
         self.speed_btn.grid(column=3, row=0, padx=6)
 
-        # Canvas
-        self.canvas_width = 800
-        self.canvas_height = 500
-        self.canvas = tk.Canvas(mainframe, width=self.canvas_width, height=self.canvas_height, bg="white")
-        self.canvas.grid(column=1, row=0, padx=(10,0))
+        # Tuval (canvas)
+        self.tuval_genisligi = 800
+        self.tuval_yuksekligi = 500
+        self.tuval = tk.Canvas(mainframe, width=self.tuval_genisligi, height=self.tuval_yuksekligi, bg="white")
+        self.tuval.grid(column=1, row=0, padx=(10,0))
 
-        # make UI expandable
-        self.root.columnconfigure(0, weight=1)
-        self.root.rowconfigure(0, weight=1)
+        # UI genişletilebilir olsun
+        self.kok.columnconfigure(0, weight=1)
+        self.kok.rowconfigure(0, weight=1)
 
-        # draw initial selection outlines
-        self._update_size_preview_outline()
+        # ilk seçim çerçevelerini çiz
+        self._guncelle_boyut_onizleme_cerceve()
 
-    def on_select_size(self, key):
-        self.size_var.set(key)
-        self._update_size_preview_outline()
+    def sec_boyut(self, anahtar):
+        self.boyut_var.set(anahtar)
+        self._guncelle_boyut_onizleme_cerceve()
 
-    def _update_size_preview_outline(self):
-        for k, cv in self.size_previews.items():
-            # clear any existing border rectangle (we'll create a tag)
+    def _guncelle_boyut_onizleme_cerceve(self):
+        for k, cv in self.boyut_onizlemeleri.items():
+            # önce varsa seçili kenarlığı temizle
             cv.delete("sel_border")
-            if k == self.size_var.get():
-                # draw a rectangle border to indicate selection
+            if k == self.boyut_var.get():
+                # seçili olanın etrafına çerçeve çiz
                 cv.create_rectangle(2, 2, 78, 58, outline="#333333", width=2, tag="sel_border")
 
-    def on_select_color(self, color):
-        self.color_var.set(color)
+    def sec_renk(self, renk):
+        self.renk_var.set(renk)
 
-    def size_to_radius(self, size_key):
-        if size_key == "small":
+    def boyut_to_yaricap(self, boyut_anahtari):
+        if boyut_anahtari == "small":
             return 10
-        if size_key == "medium":
+        if boyut_anahtari == "medium":
             return 18
         return 28
 
-    def random_position(self, r):
-        x = random.uniform(r, self.canvas_width - r)
-        y = random.uniform(r, self.canvas_height - r)
+    def rastgele_konum(self, r):
+        x = random.uniform(r, self.tuval_genisligi - r)
+        y = random.uniform(r, self.tuval_yuksekligi - r)
         return x, y
 
-    def random_base_velocity(self, min_speed=1.0, max_speed=3.0):
-        angle = random.uniform(0, 2 * math.pi)
-        mag = random.uniform(min_speed, max_speed)
-        vx = math.cos(angle) * mag
-        vy = math.sin(angle) * mag
+    def rastgele_temel_hiz(self, min_hiz=1.0, max_hiz=3.0):
+        aci = random.uniform(0, 2 * math.pi)
+        mag = random.uniform(min_hiz, max_hiz)
+        vx = math.cos(aci) * mag
+        vy = math.sin(aci) * mag
         return vx, vy
 
-    def add_ball(self, r, color, running):
-        x, y = self.random_position(r)
-        base_vx, base_vy = self.random_base_velocity()
-        ball = Ball(self.canvas, x, y, r, color, base_vx, base_vy, speed_factor=self.speed_factor, moving=running)
-        self.balls.append(ball)
+    def top_ekle(self, yaricap, renk, calisiyor):
+        x, y = self.rastgele_konum(yaricap)
+        temel_vx, temel_vy = self.rastgele_temel_hiz()
+        top = Top(self.tuval, x, y, yaricap, renk, temel_vx, temel_vy, hiz_faktoru=self.hiz_faktoru, hareketli=calisiyor)
+        self.toplar.append(top)
 
-    def add_balls_from_ui(self):
+    def ui_ekle_toplar(self):
         try:
-            count = int(self.count_var.get())
-            if count < 1:
-                count = 1
+            adet = int(self.adet_var.get())
+            if adet < 1:
+                adet = 1
         except Exception:
-            count = 1
+            adet = 1
 
-        size_key = self.size_var.get()
-        r = self.size_to_radius(size_key)
-        color = self.color_var.get()
+        boyut_anahtari = self.boyut_var.get()
+        yaricap = self.boyut_to_yaricap(boyut_anahtari)
+        renk = self.renk_var.get()
 
-        for _ in range(count):
-            self.add_ball(r, color, running=self.running)
+        for _ in range(adet):
+            self.top_ekle(yaricap, renk, calisiyor=self.calisiyor)
 
-        # If running, ensure animation loop running
-        if self.running:
-            # loop already running
+        # eğer zaten çalışıyorsa döngü devam ediyor
+        if self.calisiyor:
             pass
 
-    def start(self):
-        if not self.running:
-            self.running = True
-            # resume velocities for all balls
-            for b in self.balls:
-                b.set_speed_factor(self.speed_factor, running=True)
-                # if previously frozen, resume
-                if b.vx == 0 and b.vy == 0:
-                    b.resume()
-            self.animate()
+    def baslat(self):
+        if not self.calisiyor:
+            self.calisiyor = True
+            # tüm topların hız faktörünü güncelle ve gerekiyorsa devam ettir
+            for t in self.toplar:
+                t.hiz_faktorunu_ayarla(self.hiz_faktoru, calisiyor=True)
+                if t.vx == 0 and t.vy == 0:
+                    t.devam_et()
+            self.animasyon_dongusu()
 
-    def stop(self):
-        if self.running:
-            self.running = False
-            # freeze all balls (keep base velocities for resume)
-            for b in self.balls:
-                b.freeze()
+    def durdur(self):
+        if self.calisiyor:
+            self.calisiyor = False
+            # tüm topları dondur
+            for t in self.toplar:
+                t.dondur()
 
-    def reset(self):
-        # delete all balls from canvas and reset state
-        for b in self.balls:
+    def sifirla(self):
+        # tuval üzerindeki tüm topları sil ve durumu sıfırla
+        for t in self.toplar:
             try:
-                self.canvas.delete(b.id)
+                self.tuval.delete(t.nesne_id)
             except Exception:
                 pass
-        self.balls.clear()
-        self.speed_factor = 1.0
+        self.toplar.clear()
+        self.hiz_faktoru = 1.0
 
-    def speed_up(self):
-        # increase speed factor cumulatively
-        self.speed_factor *= 1.25
-        for b in self.balls:
-            # update base velocities' magnitude but keep direction
-            # We choose to just set factor and update current v if running.
-            b.set_speed_factor(self.speed_factor, running=self.running)
+    def hizlandir(self):
+        # hız faktörünü kümülatif olarak artır
+        self.hiz_faktoru *= 1.25
+        for t in self.toplar:
+            # yeni faktörü uygula; eğer animasyon çalışıyorsa anlık hızlar güncellenecek
+            t.hiz_faktorunu_ayarla(self.hiz_faktoru, calisiyor=self.calisiyor)
 
-    def animate(self):
-        if not self.running:
+    def animasyon_dongusu(self):
+        if not self.calisiyor:
             return
 
-        # move each ball
-        for b in self.balls:
-            b.move(self.canvas_width, self.canvas_height)
+        # her topu hareket ettir
+        for t in self.toplar:
+            t.hareket_et(self.tuval_genisligi, self.tuval_yuksekligi)
 
-        # schedule next frame
-        self.root.after(self.frame_time_ms, self.animate)
+        # sonraki kareyi planla
+        self.kok.after(self.kare_suresi_ms, self.animasyon_dongusu)
 
 
-def main():
-    root = tk.Tk()
-    app = AnimationApp(root)
-    root.mainloop()
+def ana():
+    kok = tk.Tk()
+    uygulama = Uygulama(kok)
+    kok.mainloop()
 
 
 if __name__ == "__main__":
-    main()
+    ana()
